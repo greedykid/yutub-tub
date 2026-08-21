@@ -1,4 +1,6 @@
-# Daftar patch minimalis (Hanya Adblock + Google Login)
-video-ads
-general-ads
-gms-core-support
+Change package name
+Custom branding
+Video ads
+Hide ads
+GmsCore support
+Spoof video streams
