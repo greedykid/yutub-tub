@@ -1,0 +1,38 @@
+﻿2026-08-21T23:12:55.2721231Z ##[group]Run mkdir -p tools workspace dist
+2026-08-21T23:12:55.2721674Z [36;1mmkdir -p tools workspace dist[0m
+2026-08-21T23:12:55.2722252Z [36;1m[0m
+2026-08-21T23:12:55.2722497Z [36;1mecho "=== 1. Mengunduh ReVanced CLI ==="[0m
+2026-08-21T23:12:55.2723321Z [36;1mCLI_URL=$(curl -s https://api.github.com/repos/ReVanced/revanced-cli/releases/latest | jq -r '.assets[] | select(.name | endswith("-all.jar")) | .browser_download_url' | head -n 1)[0m
+2026-08-21T23:12:55.2724168Z [36;1mif [ -z "$CLI_URL" ] || [ "$CLI_URL" == "null" ]; then[0m
+2026-08-21T23:12:55.2724753Z [36;1m  CLI_URL="https://github.com/ReVanced/revanced-cli/releases/download/v6.0.0/revanced-cli-6.0.0-all.jar"[0m
+2026-08-21T23:12:55.2725259Z [36;1mfi[0m
+2026-08-21T23:12:55.2725460Z [36;1mecho "CLI URL: $CLI_URL"[0m
+2026-08-21T23:12:55.2725764Z [36;1mcurl -sL -o tools/revanced-cli.jar "$CLI_URL"[0m
+2026-08-21T23:12:55.2726070Z [36;1m[0m
+2026-08-21T23:12:55.2726297Z [36;1mecho "=== 2. Mengunduh Patches Bundle ==="[0m
+2026-08-21T23:12:55.2727418Z [36;1mPATCH_URL=$(curl -s https://api.github.com/repos/anddea/revanced-patches/releases/latest | jq -r '.assets[] | select(.name | endswith(".mpp") or endswith(".rvp") or endswith(".jar")) | .browser_download_url' | head -n 1)[0m
+2026-08-21T23:12:55.2728343Z [36;1mif [ -z "$PATCH_URL" ] || [ "$PATCH_URL" == "null" ]; then[0m
+2026-08-21T23:12:55.2729012Z [36;1m  PATCH_URL=$(curl -s https://api.github.com/repos/anddea/revanced-patches/releases/latest | jq -r '.assets[0].browser_download_url')[0m
+2026-08-21T23:12:55.2729599Z [36;1mfi[0m
+2026-08-21T23:12:55.2729807Z [36;1mecho "Patch URL: $PATCH_URL"[0m
+2026-08-21T23:12:55.2730113Z [36;1mcurl -sL -o tools/patches.rvp "$PATCH_URL"[0m
+2026-08-21T23:12:55.2730411Z [36;1m[0m
+2026-08-21T23:12:55.2730658Z [36;1mecho "=== 3. Mengunduh Integrations (jika ada) ==="[0m
+2026-08-21T23:12:55.2731467Z [36;1mINT_URL=$(curl -s https://api.github.com/repos/anddea/revanced-integrations/releases/latest | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n 1)[0m
+2026-08-21T23:12:55.2732572Z [36;1mif [ -n "$INT_URL" ] && [ "$INT_URL" != "null" ]; then[0m
+2026-08-21T23:12:55.2733019Z [36;1m  echo "Integrations URL: $INT_URL"[0m
+2026-08-21T23:12:55.2733407Z [36;1m  curl -sL -o tools/integrations.apk "$INT_URL"[0m
+2026-08-21T23:12:55.2733724Z [36;1mfi[0m
+2026-08-21T23:12:55.2771762Z shell: /usr/bin/bash -e {0}
+2026-08-21T23:12:55.2772269Z env:
+2026-08-21T23:12:55.2772589Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.12-8/x64
+2026-08-21T23:12:55.2773097Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.12-8/x64
+2026-08-21T23:12:55.2773507Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-08-21T23:12:55.2773807Z   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+2026-08-21T23:12:55.2774095Z ##[endgroup]
+2026-08-21T23:12:55.2844832Z === 1. Mengunduh ReVanced CLI ===
+2026-08-21T23:12:55.4025776Z CLI URL: https://github.com/ReVanced/revanced-cli/releases/download/v6.0.0/revanced-cli-6.0.0-all.jar
+2026-08-21T23:12:55.6743651Z === 2. Mengunduh Patches Bundle ===
+2026-08-21T23:12:55.7811497Z Patch URL: https://github.com/anddea/revanced-patches/releases/download/v4.2.0/patches-4.2.0.mpp
+2026-08-21T23:12:56.0256969Z === 3. Mengunduh Integrations (jika ada) ===
+2026-08-21T23:12:56.1258596Z Integrations URL: https://github.com/anddea/revanced-integrations/releases/download/v0.158.0/revanced-integrations-0.158.0.apk

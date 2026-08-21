@@ -1,0 +1,31 @@
+﻿2026-08-21T23:12:29.1258060Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+2026-08-21T23:12:29.1260937Z ##[group]Run actions/setup-java@v4
+2026-08-21T23:12:29.1261487Z with:
+2026-08-21T23:12:29.1262082Z   distribution: temurin
+2026-08-21T23:12:29.1262572Z   java-version: 21
+2026-08-21T23:12:29.1263024Z   java-package: jdk
+2026-08-21T23:12:29.1263469Z   check-latest: false
+2026-08-21T23:12:29.1263923Z   server-id: github
+2026-08-21T23:12:29.1264382Z   server-username: GITHUB_ACTOR
+2026-08-21T23:12:29.1264937Z   server-password: GITHUB_TOKEN
+2026-08-21T23:12:29.1265470Z   overwrite-settings: true
+2026-08-21T23:12:29.1265961Z   job-status: success
+2026-08-21T23:12:29.1269725Z   token: ***
+2026-08-21T23:12:29.1270160Z ##[endgroup]
+2026-08-21T23:12:29.2993932Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-08-21T23:12:29.3007383Z ##[group]Installed distributions
+2026-08-21T23:12:29.3151260Z Resolved Java 21.0.12+8 from tool-cache
+2026-08-21T23:12:29.3153081Z Setting Java 21.0.12+8 as the default
+2026-08-21T23:12:29.3163990Z (node:2316) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-08-21T23:12:29.3165920Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-08-21T23:12:29.3168117Z Creating toolchains.xml for JDK version 21 from temurin
+2026-08-21T23:12:29.3245443Z Writing to /home/runner/.m2/toolchains.xml
+2026-08-21T23:12:29.3246463Z 
+2026-08-21T23:12:29.3247106Z Java configuration:
+2026-08-21T23:12:29.3248249Z   Distribution: temurin
+2026-08-21T23:12:29.3249488Z   Version: 21.0.12+8
+2026-08-21T23:12:29.3250925Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.12-8/x64
+2026-08-21T23:12:29.3252278Z 
+2026-08-21T23:12:29.3253875Z ##[endgroup]
+2026-08-21T23:12:29.3269990Z Creating settings.xml with server-id: github
+2026-08-21T23:12:29.3315797Z Writing to /home/runner/.m2/settings.xml

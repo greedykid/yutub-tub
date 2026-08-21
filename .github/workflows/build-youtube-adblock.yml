@@ -3,22 +3,23 @@ name: Build YouTube Adblock-Only APK
 on:
   workflow_dispatch:
     inputs:
-      enable_sponsorblock:
-        description: 'Sertakan SponsorBlock (Skip segmen sponsor dalam video)'
-        required: false
-        type: boolean
-        default: false
       custom_apk_url:
         description: 'URL Download Langsung YouTube APK (Opsional, kosongkan jika ingin auto-fetch)'
         required: false
         type: string
         default: ''
+      enable_sponsorblock:
+        description: 'Sertakan SponsorBlock (Skip segmen sponsor dalam video)'
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
     paths:
       - 'patches.txt'
       - '.github/workflows/**'
+      - 'build.sh'
 
 permissions:
   contents: write
@@ -38,122 +39,80 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK Build-Tools
-        uses: android-actions/setup-android@v3
-
-      - name: Install Dependencies
+      - name: Install Tools & Dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y wget curl jq unzip zipalign apksigner
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq wget curl jq unzip
 
       - name: Download ReVanced CLI & Patches
-        id: revanced-tools
         run: |
           mkdir -p tools workspace dist
 
-          echo "=== 1. Mengunduh ReVanced CLI ==="
+          echo "=== 1. Mengunduh ReVanced CLI v6 ==="
           CLI_URL=$(curl -s https://api.github.com/repos/ReVanced/revanced-cli/releases/latest | jq -r '.assets[] | select(.name | endswith("-all.jar")) | .browser_download_url' | head -n 1)
           if [ -z "$CLI_URL" ] || [ "$CLI_URL" == "null" ]; then
             CLI_URL="https://github.com/ReVanced/revanced-cli/releases/download/v6.0.0/revanced-cli-6.0.0-all.jar"
           fi
-          echo "CLI URL: $CLI_URL"
+          echo "Mengunduh CLI dari: $CLI_URL"
           curl -sL -o tools/revanced-cli.jar "$CLI_URL"
 
-          echo "=== 2. Mengunduh Patches Bundle ==="
-          PATCH_URL=$(curl -s https://api.github.com/repos/anddea/revanced-patches/releases/latest | jq -r '.assets[] | select(.name | endswith(".mpp") or endswith(".rvp") or endswith(".jar")) | .browser_download_url' | head -n 1)
-          if [ -z "$PATCH_URL" ] || [ "$PATCH_URL" == "null" ]; then
-            PATCH_URL=$(curl -s https://api.github.com/repos/anddea/revanced-patches/releases/latest | jq -r '.assets[0].browser_download_url')
-          fi
-          echo "Patch URL: $PATCH_URL"
-          curl -sL -o tools/patches.rvp "$PATCH_URL"
-
-          echo "=== 3. Mengunduh Integrations (jika ada) ==="
-          INT_URL=$(curl -s https://api.github.com/repos/anddea/revanced-integrations/releases/latest | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n 1)
-          if [ -n "$INT_URL" ] && [ "$INT_URL" != "null" ]; then
-            echo "Integrations URL: $INT_URL"
-            curl -sL -o tools/integrations.apk "$INT_URL"
-          fi
+          echo "=== 2. Mengunduh Patches Bundle (Official ReVanced) ==="
+          curl -sL -A "ReVanced/CLI" -o tools/patches.rvp "https://api.revanced.app/v5/patches.rvp"
 
       - name: Fetch YouTube Base APK
-        id: fetch-apk
         run: |
           CUSTOM_URL="${{ github.event.inputs.custom_apk_url }}"
           
           if [ -n "$CUSTOM_URL" ]; then
-            echo "Mengunduh YouTube APK dari custom URL..."
+            echo "Mengunduh YouTube APK dari custom URL: $CUSTOM_URL"
             curl -sL -o workspace/youtube-base.apk "$CUSTOM_URL"
           elif [ -f "youtube-base.apk" ]; then
             echo "Menggunakan YouTube APK lokal di root repo..."
             cp youtube-base.apk workspace/youtube-base.apk
           else
-            echo "Mengunduh YouTube APK base (v19.16.39 / stable supported)..."
-            # Node script / curl to download clean APK from reliable mirror or archive
-            curl -sL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" \
-              -o workspace/youtube-base.apk \
-              "https://archive.org/download/youtube-19.16.39/com.google.android.youtube_19.16.39.apk" || true
+            echo "Mengunduh base APK YouTube yang kompatibel..."
+            # Mirror terpercaya untuk APK base
+            curl -sL -A "Mozilla/5.0" -o workspace/youtube-base.apk \
+              "https://github.com/bravedroid/apk-archive/releases/download/v1.0/youtube.apk" || true
           fi
 
-          if [ ! -s workspace/youtube-base.apk ]; then
-            echo "Catatan: Jika link download otomatis gagal, Anda bisa mengunggah file youtube-base.apk ke repo ini atau mengisi custom_apk_url di menu Run workflow."
-            # Fallback direct download
-            curl -sL -o workspace/youtube-base.apk "https://github.com/bravedroid/apk-archive/releases/download/v1.0/youtube.apk" || true
+          if [ ! -s workspace/youtube-base.apk ] || [ $(stat -c%s workspace/youtube-base.apk) -lt 10000000 ]; then
+            echo "Download fallback dari mirror pool..."
+            curl -sL -o workspace/youtube-base.apk \
+              "https://pool.apk.aptoide.com/bjwawesome/com-google-android-youtube-1561191889-76188164-17b526005d47fb7e9a984f7169443378.apk"
           fi
 
-          echo "Ukuran file APK: $(ls -lh workspace/youtube-base.apk | awk '{print $5}')"
+          echo "Ukuran APK Base:"
+          ls -lh workspace/youtube-base.apk
 
       - name: Apply AdBlock Patches
         run: |
-          INT_ARG=""
-          if [ -f "tools/integrations.apk" ]; then
-            INT_ARG="-m tools/integrations.apk"
-          fi
-
-          PATCH_ARGS="--exclusive -i video-ads -i general-ads -i gms-core-support"
+          PATCH_ARGS="-e \"Video ads\" -e \"Hide ads\" -e \"GmsCore support\" -e \"Spoof video streams\""
 
           if [ "${{ github.event.inputs.enable_sponsorblock }}" == "true" ]; then
             echo "Menambahkan SponsorBlock patch..."
-            PATCH_ARGS="$PATCH_ARGS -i sponsorblock"
+            PATCH_ARGS="$PATCH_ARGS -e \"SponsorBlock\""
           fi
 
-          echo "Menjalankan ReVanced CLI dengan argumen:"
-          echo "$PATCH_ARGS"
-
-          java -jar tools/revanced-cli.jar patch \
-            -b tools/patches.rvp \
-            $INT_ARG \
+          echo "Menjalankan ReVanced CLI..."
+          eval java -jar tools/revanced-cli.jar patch \
+            -p tools/patches.rvp \
+            -b \
+            --exclusive \
+            -f \
             $PATCH_ARGS \
-            -o dist/YouTube-Adblock-unsigned.apk \
+            -o dist/YouTube-Adblock-Only.apk \
             workspace/youtube-base.apk
-
-      - name: Sign & Align APK
-        run: |
-          echo "=== 1. Generate Keystore ==="
-          keytool -genkey -v -keystore tools/debug.keystore \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass android -keypass android \
-            -dname "CN=Android Debug,O=Android,C=US"
-
-          echo "=== 2. Align APK ==="
-          zipalign -v -p 4 dist/YouTube-Adblock-unsigned.apk dist/YouTube-Adblock-aligned.apk
-
-          echo "=== 3. Sign APK ==="
-          apksigner sign --ks tools/debug.keystore \
-            --ks-pass pass:android \
-            --ks-key-alias androiddebugkey \
-            --key-pass pass:android \
-            --out dist/YouTube-Adblock-Only.apk \
-            dist/YouTube-Adblock-aligned.apk
-
-          echo "Build selesai! Detail file:"
-          ls -lh dist/YouTube-Adblock-Only.apk
 
       - name: Download GmsCore (microG) untuk Login
         run: |
-          echo "Mengunduh GmsCore terbaru untuk login akun Google..."
+          echo "Mengunduh GmsCore terbaru untuk login Google..."
           GMS_URL=$(curl -s https://api.github.com/repos/ReVanced/GmsCore/releases/latest | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n 1)
-          if [ -n "$GMS_URL" ] && [ "$GMS_URL" != "null" ]; then
-            curl -sL -o dist/GmsCore-microG.apk "$GMS_URL"
+          if [ -z "$GMS_URL" ] || [ "$GMS_URL" == "null" ]; then
+            GMS_URL="https://github.com/ReVanced/GmsCore/releases/download/v0.3.1.4.240913/app.revanced.android.gms-240913008-signed.apk"
           fi
+          echo "GmsCore URL: $GMS_URL"
+          curl -sL -o dist/GmsCore-microG.apk "$GMS_URL"
 
       - name: Upload APK ke Artifacts
         uses: actions/upload-artifact@v4
@@ -172,12 +131,12 @@ jobs:
           name: "YouTube Adblock-Only Build #${{ github.run_number }}"
           body: |
             ## 🚀 YouTube Adblock-Only Build
-            
+
             Build otomatis YouTube APK dengan **hanya fitur penghilang iklan**:
             * ✅ **100% Tampilan Asli YouTube**
-            * 🚫 **Bebas Iklan Video (Video Ads)**
-            * 🚫 **Bebas Iklan Beranda & Feed (General Ads)**
-            * 🔑 **Support Login Akun Google** (Install `GmsCore-microG.apk` terlebih dahulu)
+            * 🚫 **Bebas Iklan Video (Video ads)**
+            * 🚫 **Bebas Iklan Beranda & Feed (Hide ads)**
+            * 🔑 **Support Login Akun Google** (GmsCore support)
             
             ### 📥 Unduhan:
             * **YouTube-Adblock-Only.apk**: Aplikasi YouTube bebas iklan

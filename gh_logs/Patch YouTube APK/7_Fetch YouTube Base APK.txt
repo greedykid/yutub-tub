@@ -1,0 +1,33 @@
+﻿2026-08-21T23:12:56.3026450Z ##[group]Run CUSTOM_URL=""
+2026-08-21T23:12:56.3026789Z [36;1mCUSTOM_URL=""[0m
+2026-08-21T23:12:56.3027007Z [36;1m[0m
+2026-08-21T23:12:56.3027207Z [36;1mif [ -n "$CUSTOM_URL" ]; then[0m
+2026-08-21T23:12:56.3027542Z [36;1m  echo "Mengunduh YouTube APK dari custom URL..."[0m
+2026-08-21T23:12:56.3027959Z [36;1m  curl -sL -o workspace/youtube-base.apk "$CUSTOM_URL"[0m
+2026-08-21T23:12:56.3028336Z [36;1melif [ -f "youtube-base.apk" ]; then[0m
+2026-08-21T23:12:56.3028693Z [36;1m  echo "Menggunakan YouTube APK lokal di root repo..."[0m
+2026-08-21T23:12:56.3029085Z [36;1m  cp youtube-base.apk workspace/youtube-base.apk[0m
+2026-08-21T23:12:56.3029390Z [36;1melse[0m
+2026-08-21T23:12:56.3029695Z [36;1m  echo "Mengunduh YouTube APK base (v19.16.39 / stable supported)..."[0m
+2026-08-21T23:12:56.3030199Z [36;1m  # Node script / curl to download clean APK from reliable mirror or archive[0m
+2026-08-21T23:12:56.3030669Z [36;1m  curl -sL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" \[0m
+2026-08-21T23:12:56.3031093Z [36;1m    -o workspace/youtube-base.apk \[0m
+2026-08-21T23:12:56.3031617Z [36;1m    "https://archive.org/download/youtube-19.16.39/com.google.android.youtube_19.16.39.apk" || true[0m
+2026-08-21T23:12:56.3032269Z [36;1mfi[0m
+2026-08-21T23:12:56.3032458Z [36;1m[0m
+2026-08-21T23:12:56.3032694Z [36;1mif [ ! -s workspace/youtube-base.apk ]; then[0m
+2026-08-21T23:12:56.3033403Z [36;1m  echo "Catatan: Jika link download otomatis gagal, Anda bisa mengunggah file youtube-base.apk ke repo ini atau mengisi custom_apk_url di menu Run workflow."[0m
+2026-08-21T23:12:56.3034247Z [36;1m  # Fallback direct download[0m
+2026-08-21T23:12:56.3034843Z [36;1m  curl -sL -o workspace/youtube-base.apk "https://github.com/bravedroid/apk-archive/releases/download/v1.0/youtube.apk" || true[0m
+2026-08-21T23:12:56.3035423Z [36;1mfi[0m
+2026-08-21T23:12:56.3035604Z [36;1m[0m
+2026-08-21T23:12:56.3035940Z [36;1mecho "Ukuran file APK: $(ls -lh workspace/youtube-base.apk | awk '{print $5}')"[0m
+2026-08-21T23:12:56.3072917Z shell: /usr/bin/bash -e {0}
+2026-08-21T23:12:56.3073171Z env:
+2026-08-21T23:12:56.3073483Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.12-8/x64
+2026-08-21T23:12:56.3074001Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.12-8/x64
+2026-08-21T23:12:56.3074404Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-08-21T23:12:56.3074714Z   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+2026-08-21T23:12:56.3074988Z ##[endgroup]
+2026-08-21T23:12:56.3131585Z Mengunduh YouTube APK base (v19.16.39 / stable supported)...
+2026-08-21T23:12:59.2328338Z Ukuran file APK: 143K
