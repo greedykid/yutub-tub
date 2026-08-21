@@ -1,0 +1,4 @@
+# Daftar patch minimalis (Hanya Adblock + Google Login)
+video-ads
+general-ads
+gms-core-support

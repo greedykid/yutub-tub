@@ -1,0 +1,12 @@
+# Build artifacts & binaries
+*.apk
+*.jar
+*.rvp
+*.mpp
+*.keystore
+tools/
+workspace/
+dist/
+build/
+*.log
+.DS_Store
