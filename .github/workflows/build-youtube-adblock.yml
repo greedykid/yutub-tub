@@ -3,16 +3,11 @@ name: Build YouTube Adblock-Only APK
 on:
   workflow_dispatch:
     inputs:
-      app_name:
-        description: 'Nama Aplikasi yang Ditampilkan di HP'
-        required: false
-        type: string
-        default: 'YouTube AdBlock'
       custom_apk_url:
-        description: 'URL Download Langsung YouTube APK (Opsional, kosongkan jika ingin auto-fetch)'
+        description: 'URL Download Langsung YouTube APK (Default: 20.40.45)'
         required: false
         type: string
-        default: ''
+        default: 'https://files.catbox.moe/iv053i.apk'
       enable_sponsorblock:
         description: 'Sertakan SponsorBlock (Skip segmen sponsor dalam video)'
         required: false
@@ -67,24 +62,12 @@ jobs:
       - name: Fetch YouTube Base APK
         run: |
           CUSTOM_URL="${{ github.event.inputs.custom_apk_url }}"
+          if [ -z "$CUSTOM_URL" ]; then
+            CUSTOM_URL="https://files.catbox.moe/iv053i.apk"
+          fi
           
-          if [ -n "$CUSTOM_URL" ]; then
-            echo "Mengunduh YouTube APK dari custom URL: $CUSTOM_URL"
-            curl -sL -o workspace/youtube-base.apk "$CUSTOM_URL"
-          elif [ -f "youtube-base.apk" ]; then
-            echo "Menggunakan YouTube APK lokal di root repo..."
-            cp youtube-base.apk workspace/youtube-base.apk
-          else
-            echo "Mengunduh base APK YouTube yang kompatibel..."
-            curl -sL -A "Mozilla/5.0" -o workspace/youtube-base.apk \
-              "https://github.com/bravedroid/apk-archive/releases/download/v1.0/youtube.apk" || true
-          fi
-
-          if [ ! -s workspace/youtube-base.apk ] || [ $(stat -c%s workspace/youtube-base.apk) -lt 10000000 ]; then
-            echo "Download fallback dari mirror pool..."
-            curl -sL -o workspace/youtube-base.apk \
-              "https://pool.apk.aptoide.com/bjwawesome/com-google-android-youtube-1561191889-76188164-17b526005d47fb7e9a984f7169443378.apk"
-          fi
+          echo "Mengunduh YouTube APK 20.40.45 dari: $CUSTOM_URL"
+          curl -sL -o workspace/youtube-base.apk "$CUSTOM_URL"
 
           echo "Ukuran APK Base:"
           ls -lh workspace/youtube-base.apk
@@ -92,21 +75,14 @@ jobs:
       - name: Apply AdBlock & Package Rename Patches
         run: |
           # Patch list:
-          # - Change package name (Mengubah ID paket agar TIDAK bentrok dengan YouTube asli)
-          # - Custom branding (Mengubah nama tampilan di launcher HP)
+          # - Change package name (Mengubah ID paket menjadi app.revanced.android.youtube agar TIDAK bentrok dengan YouTube asli)
+          # - Custom branding (Nama aplikasi menjadi YouTube ReVanced)
           # - Video ads (Blokir iklan video)
           # - Hide ads (Blokir iklan beranda/feed)
           # - GmsCore support (Login Google via microG)
           # - Spoof video streams (Bypass buffering YouTube)
 
           PATCH_ARGS="-e \"Change package name\" -e \"Custom branding\" -e \"Video ads\" -e \"Hide ads\" -e \"GmsCore support\" -e \"Spoof video streams\""
-
-          APP_NAME="${{ github.event.inputs.app_name }}"
-          if [ -z "$APP_NAME" ]; then
-            APP_NAME="YouTube AdBlock"
-          fi
-          
-          OPT_ARGS="-O=\"Custom branding:App name=$APP_NAME\""
 
           if [ "${{ github.event.inputs.enable_sponsorblock }}" == "true" ]; then
             echo "Menambahkan SponsorBlock patch..."
@@ -118,9 +94,7 @@ jobs:
             -p tools/patches.rvp \
             -b \
             --exclusive \
-            -f \
             $PATCH_ARGS \
-            $OPT_ARGS \
             -o dist/YouTube-Adblock-Only.apk \
             workspace/youtube-base.apk
 
@@ -153,8 +127,8 @@ jobs:
             ## 🚀 YouTube Adblock-Only Build (Dual-Install Supported)
 
             Build otomatis YouTube APK bebas iklan & **bisa diinstall berdampingan dengan YouTube bawaan**:
-            * 🔄 **ID Paket Khusus (Dual App)**: Tidak akan menimpa / bentrok dengan YouTube asli
-            * 🏷️ **Nama Tampilan**: YouTube AdBlock
+            * 🔄 **ID Paket Khusus**: `app.revanced.android.youtube` (Tidak akan menimpa / bentrok dengan YouTube asli)
+            * 🏷️ **Nama Tampilan**: YouTube ReVanced
             * 🚫 **Bebas Iklan Video (Video ads)**
             * 🚫 **Bebas Iklan Beranda & Feed (Hide ads)**
             * 🔑 **Support Login Akun Google** (GmsCore support)
