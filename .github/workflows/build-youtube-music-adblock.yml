@@ -1,0 +1,128 @@
+name: Build YouTube Music Adblock-Only APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      custom_apk_url:
+        description: 'URL Download Langsung YouTube Music APK (Default: 9.33.52)'
+        required: false
+        type: string
+        default: 'https://files.catbox.moe/7e9ks2.apk'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/build-youtube-music-adblock.yml'
+      - 'build-ytm.sh'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Patch YouTube Music APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Tools & Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq wget curl jq unzip
+
+      - name: Download ReVanced CLI & Patches
+        run: |
+          mkdir -p tools workspace dist
+
+          echo "=== 1. Mengunduh ReVanced CLI v6 ==="
+          CLI_URL=$(curl -s https://api.github.com/repos/ReVanced/revanced-cli/releases/latest | jq -r '.assets[] | select(.name | endswith("-all.jar")) | .browser_download_url' | head -n 1)
+          if [ -z "$CLI_URL" ] || [ "$CLI_URL" == "null" ]; then
+            CLI_URL="https://github.com/ReVanced/revanced-cli/releases/download/v6.0.0/revanced-cli-6.0.0-all.jar"
+          fi
+          echo "Mengunduh CLI dari: $CLI_URL"
+          curl -sL -o tools/revanced-cli.jar "$CLI_URL"
+
+          echo "=== 2. Mengunduh Patches Bundle (Official ReVanced) ==="
+          curl -sL -A "ReVanced/CLI" -o tools/patches.rvp "https://api.revanced.app/v5/patches.rvp"
+
+      - name: Fetch YouTube Music Base APK
+        run: |
+          CUSTOM_URL="${{ github.event.inputs.custom_apk_url }}"
+          if [ -z "$CUSTOM_URL" ]; then
+            CUSTOM_URL="https://files.catbox.moe/7e9ks2.apk"
+          fi
+          
+          echo "Mengunduh YouTube Music APK dari: $CUSTOM_URL"
+          curl -sL -o workspace/ytm-base.apk "$CUSTOM_URL"
+
+          echo "Ukuran APK Base YouTube Music:"
+          ls -lh workspace/ytm-base.apk
+
+      - name: Apply YouTube Music AdBlock & Rename Patches
+        run: |
+          # Patch list:
+          # - Change package name (Mengubah ID paket menjadi app.revanced.android.apps.youtube.music agar TIDAK bentrok)
+          # - Hide music video ads (Blokir iklan audio/video pada lagu dan podcast)
+          # - GmsCore support (Login Google via microG)
+
+          PATCH_ARGS="-e \"Change package name\" -e \"Hide music video ads\" -e \"GmsCore support\""
+
+          echo "Menjalankan ReVanced CLI..."
+          eval java -jar tools/revanced-cli.jar patch \
+            -p tools/patches.rvp \
+            -b \
+            --exclusive \
+            -f \
+            $PATCH_ARGS \
+            -o dist/YouTube-Music-Adblock-Only.apk \
+            workspace/ytm-base.apk
+
+      - name: Download GmsCore (microG) untuk Login
+        run: |
+          echo "Mengunduh GmsCore terbaru untuk login Google..."
+          GMS_URL=$(curl -s https://api.github.com/repos/ReVanced/GmsCore/releases/latest | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n 1)
+          if [ -z "$GMS_URL" ] || [ "$GMS_URL" == "null" ]; then
+            GMS_URL="https://github.com/ReVanced/GmsCore/releases/download/v0.3.1.4.240913/app.revanced.android.gms-240913008-signed.apk"
+          fi
+          echo "GmsCore URL: $GMS_URL"
+          curl -sL -o dist/GmsCore-microG.apk "$GMS_URL"
+
+      - name: Upload APK ke Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTube-Music-Adblock-APK
+          path: |
+            dist/YouTube-Music-Adblock-Only.apk
+            dist/GmsCore-microG.apk
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ytm-build-${{ github.run_number }}
+          name: "YouTube Music Adblock-Only Build #${{ github.run_number }}"
+          body: |
+            ## 🎵 YouTube Music Adblock-Only Build
+
+            Build otomatis YouTube Music APK bebas iklan & **bisa diinstall berdampingan dengan YouTube Music bawaan**:
+            * 🔄 **ID Paket Khusus**: `app.revanced.android.apps.youtube.music` (Tidak bentrok dengan aplikasi resmi)
+            * 🚫 **Bebas Iklan Musik & Podcast (Hide music video ads)**
+            * 🔑 **Support Login Akun Google** (GmsCore support)
+            
+            ### 📥 Unduhan:
+            * **YouTube-Music-Adblock-Only.apk**: Aplikasi YouTube Music bebas iklan
+            * **GmsCore-microG.apk**: Wajib diinstall di HP agar bisa login akun Google
+          files: |
+            dist/YouTube-Music-Adblock-Only.apk
+            dist/GmsCore-microG.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
